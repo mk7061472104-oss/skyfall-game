@@ -1,0 +1,12 @@
+{
+  "appId": "com.skyfall.battleroyale",
+  "appName": "SKYFALL",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

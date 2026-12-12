@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#08111e">
+<meta name="description" content="SKYFALL multiplayer battle royale">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SKYFALL — Battle Royale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080e18;color:#eef5ff;font-family:Inter,Arial;overflow:hidden}canvas{display:block}
+#game{position:fixed;inset:0}.panel{background:rgba(8,16,29,.88);border:1px solid rgba(120,190,255,.25);box-shadow:0 16px 50px #0008;backdrop-filter:blur(12px);border-radius:16px}
+#lobby{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#173754 0,#0a1422 45%,#070b12 100%);z-index:5;padding:20px}
+.lobby-card{width:min(440px,100%);padding:30px}.eyebrow{color:#67d8ff;letter-spacing:4px;font-size:11px;font-weight:800}.logo{font:900 58px/.9 'Barlow Condensed';letter-spacing:1px;margin:10px 0 8px}.logo span{color:#68dcff}.sub{color:#9fb2c8;font-size:13px;line-height:1.6;margin-bottom:24px}
+input,button{font:inherit}input{width:100%;padding:14px 15px;margin:6px 0;background:#101e30;border:1px solid #29415b;border-radius:9px;color:white;outline:none}input:focus{border-color:#65d9ff}
+button{cursor:pointer;border:0;border-radius:9px;padding:13px 16px;font-weight:800;background:#67d8ff;color:#06121c;width:100%;margin-top:9px}button.secondary{background:#1a2b40;color:#eaf5ff;border:1px solid #34506c}button:active{transform:scale(.99)}
+.row{display:flex;gap:8px}.row>*{flex:1}.small{font-size:11px;color:#8299b3;margin-top:16px;line-height:1.5}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}.top{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start}.hudbox{padding:11px 14px;min-width:120px}.hudlabel{font-size:9px;color:#8fa9c4;letter-spacing:2px;font-weight:800}.hudvalue{font-size:20px;font-weight:800;margin-top:3px}.healthbar{height:6px;background:#26384a;border-radius:8px;margin-top:7px;overflow:hidden}.healthfill{height:100%;background:#67e6a4;width:100%}
+#board{position:absolute;right:16px;top:88px;width:190px;padding:12px}.playerline{display:flex;justify-content:space-between;font-size:11px;padding:5px 0;color:#c6d7e9;border-bottom:1px solid #ffffff10}.playerline.me{color:#67d8ff}
+#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);opacity:.85}.cross{position:absolute;background:white;box-shadow:0 0 5px #000}.cross.h{width:18px;height:2px;top:8px}.cross.v{height:18px;width:2px;left:8px}
+#notice{position:absolute;top:27%;left:50%;transform:translateX(-50%);font-weight:800;text-shadow:0 2px 8px #000;text-align:center;color:#fff}
+#help{position:absolute;bottom:15px;left:15px;padding:10px 13px;color:#a9bfd5;font-size:10px;line-height:1.7}
+#mobile{position:absolute;bottom:18px;right:18px;display:none;pointer-events:auto;gap:10px;align-items:end}
+#mobile button{width:62px;height:62px;border-radius:50%;background:#132b40dd;border:1px solid #67d8ff88;color:#fff;margin:0;font-size:11px}
+#mobile .fire{width:76px;height:76px;background:#b64049dd;border-color:#ff8b91}
+#start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;width:190px;display:none}
+#result{position:fixed;inset:0;background:#050b12d9;z-index:8;display:none;place-items:center;text-align:center}
+#result .panel{padding:35px;width:min(400px,90vw)}
+@media(max-width:700px){#board{top:auto;bottom:110px;width:145px}.hudbox{min-width:95px;padding:9px}.hudvalue{font-size:16px}#help{display:none}#mobile{display:flex}.logo{font-size:50px}}
+
+#stick{width:116px;height:116px;border-radius:50%;background:#10283cbb;border:2px solid #70dfff77;position:relative;touch-action:none}
+#knob{width:48px;height:48px;border-radius:50%;background:#70dfffcc;position:absolute;left:32px;top:32px;border:2px solid #fff8}
+.mobile-actions{display:flex;flex-direction:column;gap:9px}.mobile-actions button{width:66px;height:56px;margin:0;font-size:10px}.mobile-actions .fire{height:76px}
+#lootBtn{background:#d4a74d;color:#1b1407}
+@media(max-width:700px){#mobile{left:16px;right:16px;justify-content:space-between}}
+
+:root{--safe-bottom:env(safe-area-inset-bottom,0px);--safe-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;height:100dvh;overscroll-behavior:none;touch-action:none}
+#game{inset:0;touch-action:none}
+#hud{padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}
+#mobile{bottom:calc(14px + var(--safe-bottom));left:14px;right:14px;justify-content:space-between;align-items:end}
+#stick{width:132px;height:132px;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none}
+#knob{left:40px;top:40px;width:48px;height:48px;will-change:transform}
+.stick-label{position:absolute;inset:auto 0 12px;text-align:center;font-size:8px;letter-spacing:2px;color:#c5edff88;pointer-events:none}
+.mobile-actions{gap:10px;align-items:center}
+.mobile-actions button{width:68px;height:58px;min-height:52px;touch-action:manipulation;box-shadow:0 5px 18px #0007}
+.mobile-actions .fire{width:82px;height:82px;border-radius:50%;font-size:12px}
+#sprintBtn{background:#2d805e;color:white}
+#lootBtn{background:#d4a74d;color:#1b1407}
+#touchHint{display:none;position:absolute;right:105px;bottom:calc(22px + var(--safe-bottom));font-size:9px;color:#d9efff99;pointer-events:none}
+input,button{-webkit-tap-highlight-color:transparent}
+@media(max-width:700px){
+ #board{top:calc(80px + var(--safe-top));bottom:auto;right:10px;width:130px;padding:8px}
+ #phaseTag{top:calc(80px + var(--safe-top))!important;left:10px!important}
+ .top{top:calc(10px + var(--safe-top));left:10px;right:10px}
+ .hudbox{min-width:90px}
+ #touchHint{display:block}
+ #crosshair{opacity:.7}
+ #start{top:52%}
+}
+@media(orientation:portrait) and (max-width:700px){
+ #lobby .lobby-card{padding:22px}
+ #mobile{transform:scale(.88);transform-origin:bottom left}
+ #board{width:118px}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="lobby"><div class="lobby-card panel">
+ <div class="eyebrow">LAST PLAYER STANDING</div><div class="logo">SKY<span>FALL</span></div>
+ <div class="sub">Drop into the arena. Loot is not required. Stay inside the safe zone, outplay your rivals, and be the last one standing.</div>
+ <input id="name" maxlength="16" placeholder="Your player name" value="Player">
+ <button id="create">CREATE MATCH</button>
+ <div style="text-align:center;color:#7890a9;font-size:10px;margin:14px">— OR JOIN YOUR FRIENDS —</div>
+ <div class="row"><input id="room" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase"><button id="join" style="max-width:115px">JOIN</button></div>
+ <div id="error" style="color:#ff8993;font-size:12px;margin-top:10px;min-height:18px"></div>
+ <div class="small">2–10 players · Desktop: WASD / joystick + mouse · Mobile: on-screen controls<br>Prototype build. For best experience, play on desktop Chrome.</div>
+</div></div>
+<div id="hud">
+ <div class="top">
+  <div class="panel hudbox"><div class="hudlabel">HEALTH</div><div class="hudvalue" id="health">100</div><div class="hudlabel" id="ammo">PISTOL · 36</div><div class="healthbar"><div class="healthfill" id="healthfill"></div></div></div>
+  <div class="panel hudbox" style="text-align:right"><div class="hudlabel">SAFE ZONE</div><div class="hudvalue" id="zone">55m</div><div class="hudlabel" id="alive">0 PLAYERS LEFT</div></div>
+ </div>
+ <div id="board" class="panel"><div class="hudlabel">MATCH ROSTER</div><div id="players"></div></div>
+ <div id="phaseTag" class="panel" style="position:absolute;top:84px;left:16px;padding:9px 12px;font-size:11px;font-weight:800;color:#8ce6ff">WAITING</div><div id="crosshair"><div class="cross h"></div><div class="cross v"></div></div>
+ <div id="notice"></div>
+ <div id="help" class="panel">W A S D — MOVE<br>MOUSE — AIM · CLICK — FIRE<br>E — PICK UP NEARBY LOOT<br>ESC — RELEASE MOUSE</div>
+ <div id="touchHint">DRAG RIGHT SIDE TO AIM</div>
+ <div id="mobile">
+  <div id="stick"><div id="knob"></div><span class="stick-label">MOVE</span></div>
+  <div class="mobile-actions">
+   <button id="lootBtn">LOOT</button>
+   <button id="sprintBtn">SPRINT</button>
+   <button class="fire" id="fire">FIRE</button>
+  </div>
+ </div>
+ <button id="start">START MATCH</button>
+</div>
+<div id="result"><div class="panel"><div class="eyebrow">MATCH COMPLETE</div><div class="logo" id="winner">VICTORY</div><p style="color:#9db3c9">The arena has a new champion.</p><button onclick="location.reload()">PLAY AGAIN</button></div></div>
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+<script src="/config.js"></script>
+<script type="module" src="/game.js"></script>
+<script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
+</body></html>
