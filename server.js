@@ -5,8 +5,7 @@ const crypto = require("crypto");
 
 const app = express(), server = http.createServer(app), io = new Server(server);
 const PORT = process.env.PORT || 3000, MAX_PLAYERS = 10, ARENA_RADIUS = 55;
-app.use(express.static("public"));
-
+app.use(express.static("."));
 const WEAPONS = {
   pistol: { damage: 25, range: 25, cooldown: 420, ammo: 36 },
   rifle: { damage: 18, range: 42, cooldown: 145, ammo: 90 },
